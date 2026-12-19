@@ -586,6 +586,15 @@ char()
 	fi
 }
 
+check_number()
+{
+	local arg="${1}"
+	case "${arg}" in
+	""|*[!0-9]*)	return 1 ;;
+	*)		return 0 ;;
+	esac
+}
+
 FLAG_CLEAR="0"
 FLAG_SET="1"
 set_flag()
