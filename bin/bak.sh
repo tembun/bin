@@ -65,8 +65,6 @@
 #     bak -C
 # which will print all the configuration files that were found, raw.  No backup
 # will be done.
-#
-# Resulting tar(1) with the backup is compressed with xz(1).
 
 progname=$(basename -- "$0" .sh)
 CFG_FILENAME_STEM="${progname}rc"
