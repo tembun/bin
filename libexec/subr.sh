@@ -557,6 +557,8 @@ _CLEAR_FLAG_USAGE="var"
 	local var="${1}"
 	set_var "${var}" "${FLAG_CLEAR}"
 }
+# TODO: take var, not val, I use var in 100% cases
+# TODO: introduce check_flag_val() for checking by value (not var)
 check_flag()
 {
 _CHECK_FLAG_USAGE="flag"
