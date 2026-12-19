@@ -17,16 +17,62 @@ TMP_DIRNAME="tmp"
 TMP_SYS="/${TMP_DIRNAME}"
 : ${TMPDIR:="${TMP_SYS}"}
 
-# warnx arg ...
-warnx()
+# Get prefix for {log,warn,err}().
+_get_log_prefix()
 {
-	echo "${@}" 1>&2
+	echo "${progname}: "
 }
 
-# warn arg ...
+logx()
+{
+	echo "${@}"
+}
+
+logx_header()
+{
+	logx "==> ${@} <=="
+}
+
+log()
+{
+	logx "$(_get_log_prefix)${@}"
+}
+
+warnx()
+{
+	logx "${@}" 1>&2
+}
+
+warnx_header()
+{
+	logx "==> ${@} <==" 1>&2
+}
+
+warnf()
+{
+	printf "${@}" 1>&2
+}
+
 warn()
 {
-	warnx "${progname}: ${@}"
+	warnx "$(_get_log_prefix)${@}"
+}
+
+_warn_not_found()
+{
+	local target="${1}"
+	shift
+	warn "$(capital "${target}") not found: ${@}"
+}
+
+warn_file()
+{
+	_warn_not_found "file" "${@}"
+}
+
+warn_dir()
+{
+	_warn_not_found "directory" "${@}"
 }
 
 _subr_warn()
@@ -34,17 +80,15 @@ _subr_warn()
 	warnx "${_SUBR_PROGNAME}: ${@}"
 }
 
-# errx arg ...
 errx()
 {
 	warnx "${@}"
 	exit 1
 }
 
-# err arg ...
 err()
 {
-	warn "${@}"
+	warn "$(_get_log_prefix)${@}"
 	exit 1
 }
 
@@ -56,7 +100,55 @@ _subr_err()
 # prompt arg ...
 prompt()
 {
-	warnx "${@}: "
+	_PROMPT_USAGE="prompt"
+	local prefix=""
+	printf "${@}: " 1>&2
+}
+
+info()
+{
+	warnx "${@}"
+}
+
+read_input()
+{
+_READ_INPUT_USAGE="[-p prompt] [-s] var"
+	local o="" prompt_str="" sensitive="" update=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "p:s" o; do
+		case "${o}" in
+		p)	prompt_str="${OPTARG}" ;;
+		s)	set_flag sensitive ;;
+		?)	_subr_usage read_input ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
+	test "${#}" -eq 1 || _subr_usage read_input
+	local var="${1}"
+	test -z "${prompt_str}" || prompt ${prompt_opts} "${prompt_str}"
+	! check_flag "${sensitive}" || stty -echo
+	read "${var}"
+	! check_flag "${sensitive}" || stty echo
+}
+
+read_pass()
+{
+_READ_PASS_USAGE="[-t target] var"
+	local o="" target=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "t:" o; do
+		case "${o}" in
+		t)	target="${OPTARG}" ;;
+		?)	_subr_usage read_pass ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
+	test "${#}" -eq 1 || _subr_usage read_pass
+	local var="${1}"
+	local PROMPT_STR_BASE="Password"
+	local prompt_str="${PROMPT_STR_BASE}"
+	test -z "${target}" || appendto prompt_str "for ${target}"
+	read_input -sp "${prompt_str}" "${var}"
 }
 
 USAGE_PREFIX="usage: "
