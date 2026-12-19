@@ -1025,8 +1025,9 @@ _DO_ROOT_USAGE="arg ..."
 check_kld()
 {
 _CHECK_KLD_USAGE="arg ..."
-	test ${#} -ne 0 || _subr_usage check_kld
-	kldstat -qm ${@}
+	test "${#}" -ne 0 || _subr_usage check_kld
+	kldstat -qm ${@} || kldstat -qn ${@}
+}
 
 OS_FREEBSD="FreeBSD"
 get_os()
