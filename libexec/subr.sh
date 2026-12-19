@@ -284,7 +284,7 @@ get_var()
 _GET_VAR_USAGE="var"
 	test "${#}" -eq 1 || _subr_usage get_var
 	local var="${1}"
-	eval echo "\"\$${var}\""
+	eval printf "\"\$${var}\""
 }
 
 # Set value of the variable named var.
