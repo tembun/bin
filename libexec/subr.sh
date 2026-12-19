@@ -6,6 +6,8 @@
 #
 # TODO: pass ${@} into _subr_usage() so that we can see what expected and what we gave
 #
+__SUBR_SH__=1
+test -n "${__GIT_SH__}" || . "$(dirname $(readlink -f "${0}"))/../libexec/git.sh"
 
 progname=$(basename -- "${0}" ".sh")
 _SUBR_PROGNAME="subr.sh"
