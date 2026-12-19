@@ -596,6 +596,19 @@ _LINES_USAGE="str"
 	fi
 }
 
+# Get line at num place in a list of lines.
+line()
+{
+	_LINE_USAGE="num lines ..."
+	local num="${1}"
+	shift
+	test -n "${@}" || return 1
+	local length=$(len "${@}")
+	test -n "${num}" && test "${num}" -ge 1 && test "${num}" -le "${length}" ||
+	    err "Wrong line number: ${num}"
+	echo "${@}" |tail +${num} |head -n 1
+}
+
 # Add value in the end of the variable named var.
 # -s	Separator (\n by default).
 pushto()
