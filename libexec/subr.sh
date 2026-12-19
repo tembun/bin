@@ -1025,4 +1025,38 @@ check_kld()
 _CHECK_KLD_USAGE="arg ..."
 	test ${#} -ne 0 || _subr_usage check_kld
 	kldstat -qm ${@}
+
+OS_FREEBSD="FreeBSD"
+get_os()
+{
+	uname
+}
+check_os()
+{
+_CHECK_OS_USAGE="os"
+	test "${#}" -eq 1 || _subr_usage check_os
+	local os="${1}"
+	test $(get_os) = "${os}"
+}
+ensure_os()
+{
+_ENSURE_OS_USAGE="os"
+	local o="" or="" ensure_opts=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "o" o; do
+		case "${o}" in
+		o)	or=1 ;;
+		?)	_subr_usage ensure_os ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
+	test ${#} -ne 0 || _subr_usage ensure_os
+	test "${or}" = "1" && appendto ensure_opts "-o"
+	ensure -f check_os -e "OS ($(get_os)) does not meet requirement" ${ensure_opts} ${@}
+}
+get_arch()
+{
+_GET_ARCH_USAGE=""
+	test "${#}" -eq 0 || _subr_usage get_arch
+	uname -p
 }
