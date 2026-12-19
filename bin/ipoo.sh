@@ -4,7 +4,8 @@
 # ipoo - manage IP and VPN.
 #
 
-progname=$(basename -- "$0" .sh)
+. "$(dirname $(readlink -f "${0}"))/../libexec/subr.sh"
+
 SHOWPUB_CMD="pub"
 VPN_CMD="vpn"
 VPN_STATUS_CMD="status"
@@ -19,15 +20,9 @@ VPN_STATUS_IF_STATUS_ARGS="wg0"
 VPN_MANAGER_IF="wg-quick"
 VPN_MANAGER_IF_ON="up wg0"
 VPN_MANAGER_IF_OFF="down wg0"
-LOG_DIR="/tmp/$progname"
-VPN_ON_LOG_TMPL="$LOG_DIR/${VPN_CMD}-${VPN_ON_CMD}.log.$(date +%s).XXXXXXXX"
-VPN_OFF_LOG_TMPL="$LOG_DIR/${VPN_CMD}-${VPN_OFF_CMD}.log.$(date +%s).XXXXXXXX"
-
-err()
-{
-	echo "$progname: $@" 1>&2
-	exit 1
-}
+LOG_DIR="${TMPDIR}/${progname}"
+VPN_ON_LOG_TMPL="${LOG_DIR}/${VPN_CMD}-${VPN_ON_CMD}.log.$(date +%s).XXXXXXXX"
+VPN_OFF_LOG_TMPL="${LOG_DIR}/${VPN_CMD}-${VPN_OFF_CMD}.log.$(date +%s).XXXXXXXX"
 
 print_usage_template()
 {
