@@ -339,6 +339,14 @@ _HAS_FUNC_USAGE="[-o] arg"
 		return "${ret}"
 	fi
 }
+safe_call_func()
+{
+_SAFE_CALL_FUNC_USAGE="func"
+	local func="${1}"
+	shift
+	has_func "${func}" || return 0
+	${func} ${@}
+}
 
 mkdir_sure()
 {
