@@ -4,7 +4,8 @@
 # To include this file in the shell script:
 # . "$(dirname $(readlink -f "${0}"))/../libexec/subr.sh"
 #
-
+# TODO: pass ${@} into _subr_usage() so that we can see what expected and what we gave
+#
 
 progname=$(basename -- "${0}" ".sh")
 _SUBR_PROGNAME="subr.sh"
