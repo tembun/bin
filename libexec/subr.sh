@@ -643,6 +643,33 @@ _APPENDTO_USAGE="var val"
 	pushto -s " " "${@}"
 }
 
+prefix()
+{
+	_PREFIX_USAGE="[-s separator] var val"
+	test "${#}" -eq 2 || _subr_usage prefix
+	local o="" sep=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "s:" o; do
+		case "${o}" in
+		s)	sep="${OPTARG}" ;;
+		?)	_subr_usage prefix ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
+	local var="${1}"
+	local val="${2}"
+	set_var "${var}" "${val}${sep}$(get_var "${var}")"
+}
+
+prepend()
+{
+	_PREPEND_USAGE="var val"
+	test "${#}" -eq 2 || _subr_usage prepend
+	local var="${1}"
+	local val="${2}"
+	prefix -s " " "${var}" "${val}"
+}
+
 split()
 {
 _SPLIT_USAGE="[-s separator] str"
