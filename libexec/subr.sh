@@ -145,7 +145,7 @@ validate_mode() {
 _VALIDATE_MODE_USAGE="mode"
 	test "${#}" -eq 1 || _subr_usage validate_mode
 	local mode="${1}"
-	contains "${mode}" $(_get_all_modes)
+	match -q "${mode}" $(_get_all_modes)
 }
 check_mode()
 {
@@ -427,14 +427,34 @@ _UPPER_USAGE="arg ..."
 	echo "${@}" |tr "[:lower:]" "[:upper:]"
 }
 
-# Check if list contains a value.
-contains()
+# Check if list matches a value.
+# -q -- don't print a match.
+# -S -- do not split the list
+# -x -- treat value as a regular expression, rather than a fixed value.
+match()
 {
-_CONTAINS_USAGE="value list"
-	test ${#} -ge 2 || _subr_usage contains
+	_MATCH_USAGE="[-qSx] value list"
+	local o="" regex="" quiet="" no_split=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "qSx" o; do
+		case "${o}" in
+		q)	set_flag quiet ;;
+		S)	set_flag no_split ;;
+		x)	set_flag regex ;;
+		?)	_subr_usage match ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
+	test "${#}" -ge 2 || _subr_usage match
 	local val="${1}"
 	shift
-	split "${@}" |grep -q "^${val}$"
+	local pattern="${val}"
+	check_flag "${regex}" || pattern="^${pattern}$"
+	local grep_opts=""
+	! check_flag "${quiet}" || appendto grep_opts "-q"
+	local wrap_func="echo"
+	check_flag "${no_split}" || wrap_func="split"
+	"${wrap_func}" "${@}" |grep -E ${grep_opts} "${pattern}"
 }
 
 # Get string length in bytes.
@@ -974,7 +994,7 @@ _ENSURE_PROG_USAGE="[-e err_prefix] prog ..."
 	for prog in $(echo "${@}" |sort -u); do
 		# We can skip checking for any DO_ROOT_* program if we're
 		# already root.
-		contains "${prog}" "${DO_ROOT_PROGS}" && check_root && continue
+		match -q "${prog}" "${DO_ROOT_PROGS}" && check_root && continue
 		check_prog "${prog}" || pushto missing "${prog}"
 	done
 	test -z "${missing}" || err "${err_prefix}: $(flat "${missing}")"

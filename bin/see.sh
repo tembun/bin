@@ -49,7 +49,7 @@ if ! check_file "${file}"; then
 	# don't have it in the cwd, because the check_file() above said so.
 	# The only thing we can do in this case - is search this file in the
 	# reserved 'movie' directories (see below).
-	if contains $(get_ext "${file}") "${MOVIE_EXTS}"; then
+	if match -q $(get_ext "${file}") "${MOVIE_EXTS}"; then
 		candidate_files="${file}"
 	# If we've specified a file without 'movie' extension, then we can first
 	# try to guess its extension and search in in the cwd.
