@@ -178,15 +178,20 @@ __FORMAT_USAGE_USAGE="[-p prefix] prog str"
 
 _subr_usage()
 {
-_USAGE_USAGE="subr_func_name"
+	_USAGE_USAGE="subr_func_name"
 	local func_name="${1}"
-	local func_usage_var="" func_usage_str=""
 	# Don't dare to make a mistake here...
 	test -n "${func_name}" || _subr_usage usage
-	func_usage_var="_$(upper "${func_name}")_USAGE"
-	func_usage_str=$(eval echo "\"\${${func_usage_var}}\"")
-	test -n "${func_usage_str}" ||
-	    _subr_err "_subr_usage: ${func_usage_var} is not defined"
+	local func_usage_var="_$(upper "${func_name}")_USAGE"
+	local func_usage_str=$(eval echo "\"\${${func_usage_var}}\"")
+	# Don't check func_usage_str for empty value, since empty value means
+	# that function doesn't take arguments.  Unfortunately, I don't know the
+	# way to distinguish if variable was not defined at all, and that the
+	# variable was set to an empty value.  One way is to use '_' as a
+	# special value for "this function doesn't take arguments", but right
+	# now it seems to me like a unnecessary complication, rather than a
+	# simplification.
+
 	# No need for a trailing space after USAGE_PREFIX, because it's
 	# also included in this variable.
 	warnx "$(_format_usage -p "${_SUBR_PROGNAME}: ${USAGE_PREFIX}" \
