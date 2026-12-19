@@ -1028,6 +1028,15 @@ _CHECK_KLD_USAGE="arg ..."
 	test "${#}" -ne 0 || _subr_usage check_kld
 	kldstat -qm ${@} || kldstat -qn ${@}
 }
+ensure_kld()
+{
+_ENSURE_KLD_USAGE="arg ..."
+	test "${#}" -ne 0 || _subr_usage ensure_kld
+	local mod=""
+	for mod in ${@}; do
+		check_kld "${mod}" || kldload "${mod}" || err "Cannot load kld: ${mod}"
+	done
+}
 
 OS_FREEBSD="FreeBSD"
 get_os()
