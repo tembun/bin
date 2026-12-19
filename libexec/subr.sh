@@ -625,7 +625,7 @@ _PUSHTO_USAGE="[-s separator] var val"
 		esac
 	done
 	eval "${AFTER_OPTS_EVAL}"
-	test ${#} -eq 2 || _subr_usage pushto
+	test "${#}" -eq 2 || _subr_usage pushto
 	local var="${1}"
 	local val="${2}"
 	local var_val=$(eval echo \"\$${var}\")
