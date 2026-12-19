@@ -399,6 +399,15 @@ _CHECK_VAR_USAGE="var"
 	test -n "$(get_var "${var}")"
 }
 
+uniq_var()
+{
+	_UNIQ_VAR_USAGE="var"
+	test "${#}" -eq 1 || _subr_usage uniq_var
+	local var="${1}"
+	check_var "${var}" || return 0
+	set_var "${var}" "$(echo $(get_var "${var}") |sort -u)"
+}
+
 # Checks if arg is a shell function.
 # -o	Instead of returning an exit code, echo the boolean flag (FLAG_*).
 has_func()
