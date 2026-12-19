@@ -670,6 +670,55 @@ prepend()
 	prefix -s " " "${var}" "${val}"
 }
 
+# -v -- print only the lines that do not match the filter
+# -x -- treat filters as a list of regular expressions rather than fixed values.
+filter()
+{
+	_FILTER_USAGE="[-vx] list filter ..."
+	local o="" inverse="" regex=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "vx" o; do
+		case "${o}" in
+		v)	set_flag inverse ;;
+		x)	set_flag regex ;;
+		?)	_subr_usage filter ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
+	test "${#}" -ge 2 || _subr_usage filter
+	local list="${1}"
+	shift
+	local filters="${@}"
+	local match_opts=""
+	! check_flag "${regex}" || appendto match_opts "-x"
+	for filter in ${@}; do
+		match -S ${match_opts} "${filter}" "${list}"
+	done
+}
+
+filter_var()
+{
+	_FILTE_VAR_USAGE="[-vx] var val ..."
+	local o="" inverse="" regex=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "vx" o; do
+		case "${o}" in
+		v)	set_flag inverse ;;
+		x)	set_flag regex ;;
+		?)	_subr_usage filter_var ;;
+		esac
+	done
+	test "${#}" -ge 2 || _subr_usage filter_var
+	local var="${1}"
+	shift
+	local vals="${@}"
+	local filter_opts=""
+	! check_flag "${inverse}" || appendto filter_opts "-v"
+	! check_flag "${regex}" || appendto filter_opts "-x"
+	set_var "${var}" "$(filter ${filter_opts} \
+	    "$(get_var "${var}")" "${vals}")"
+}
+
 split()
 {
 _SPLIT_USAGE="[-s separator] str"
