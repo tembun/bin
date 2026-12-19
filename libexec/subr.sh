@@ -323,7 +323,7 @@ _COMMON_MODES_USAGE_PREFIX_VAR="COMMON_MODES_USAGE_PREFIX"
 # -m	Define a usage for a mode.
 define_usage()
 {
-_DEFINE_USAGE_USAGE="[-m mode] usage_str"
+_DEFINE_USAGE_USAGE="[-m mode] [usage_str]"
 	local o="" mode=""
 	eval "${BEFORE_OPTS_EVAL}"
 	while getopts "m:" o; do
@@ -333,7 +333,7 @@ _DEFINE_USAGE_USAGE="[-m mode] usage_str"
 		esac
 	done
 	eval "${AFTER_OPTS_EVAL}"
-	test "${#}" -eq 1 || _subr_usage define_usage
+	test "${#}" -eq 1 || (test -n "${mode}" && test "${#}" -eq 0) || _subr_usage define_usage
 	local usage_str="${1}"
 	case "${_FIRST_DEFINED_USAGE_TYPE}" in
 	"${_DEFINED_USAGE_TYPE_MODELESS}")
@@ -366,11 +366,16 @@ usage()
 usage()
 {
 	local usage_var="${__USAGE_VAR}_$(upper $(get_mode))"
-	check_var "${usage_var}" || _subr_err "usage(): Usage is not defined for a mode: $(get_mode)"
+	# We don't need to check for an empty value of usage_var here, because
+	# if we make it to usage(), it means that all the code in this branch
+	# above (where we set this variable) was executed.  Now, it's impossible
+	# that we will wind up in this function with a mode, for which
+	# define_mode() was not called (i.e. this var for that mode was not set),
+	# because if consumer code will try to set_mode() with a wrong mode, the
+	# script will exit with an error.
 	local usage_progname="${progname}"
 	! check_mode "${MODE_ALL}" && pushto -s " " usage_progname $(_quote_mode $(get_mode))
-	warnx "$(_format_usage "${usage_progname}" \
-	    "$(get_var "${_COMMON_MODES_USAGE_PREFIX_VAR}") $(get_var "${usage_var}")")"
+	warnx "$(_format_usage "${usage_progname}" "$(get_var "${usage_var}")")"
 	exit 2
 }
 		_FIRST_DEFINED_USAGE_TYPE="${_DEFINED_USAGE_TYPE_MODEFUL}"
