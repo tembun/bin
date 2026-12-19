@@ -89,7 +89,7 @@ handle_mode_shift()
 	: ${Start_date:=$(now "${Input_fmt}")}
 	local shift_input="${1}"
 	local shift_sign="+"
-	local first_shift_char=$(char 0 "${shift_input}")
+	local first_shift_char=$(char 1 "${shift_input}")
 	test "${first_shift_char}" = "-" && shift_sign="-"
 	local shift_input_abs="${shift_input}"
 	if [ "${first_shift_char}" = "+" ] || [ "${first_shift_char}" = "-" ]; then

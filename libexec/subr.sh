@@ -557,16 +557,20 @@ _FLAT_USAGE="list ..."
 	join -s ", " "${@}"
 }
 
-# Get a character at index in value.
+# Get a character at a position pos in value.
 char()
 {
-_CHAR_USAGE="index value"
+	_CHAR_USAGE="pos value"
 	test "${#}" -eq 2 || _subr_usage char
-	local idx="${1}"
+	local pos="${1}"
 	local val="${2}"
-	test "${idx}" -ge 0 && test "${idx}" -lt $(len "${val}") ||
-	    _subr_err "char(): Index overflow (${idx}) for value: ${val}"
-	printf -- "${val}" |cut -c $((idx + 1))
+	test "${pos}" -le $(len "${val}") ||
+	    _subr_err "char(): Position overflow (${pos}) for value: ${val}"
+	if [ "${pos}" -lt 0 ]; then
+		printf -- "${val}" |tail -c "${pos}" |head -c 1
+	else
+		printf -- "${val}" |cut -c "${pos}"
+	fi
 }
 
 FLAG_CLEAR="0"
