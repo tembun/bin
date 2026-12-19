@@ -427,6 +427,19 @@ _UPPER_USAGE="arg ..."
 	echo "${@}" |tr "[:lower:]" "[:upper:]"
 }
 
+# Capitalize the first letter of each argument.
+capital()
+{
+	_CAPITAL_USAGE="arg ..."
+	test "${#}" -ne 0 || _subr_usage capital
+	local arg=""
+	for arg in ${@}; do
+		local first=$(char 1 "${arg}")
+		local rest=$(echo "${arg}" |cut -c 2-)
+		echo "$(upper "${first}")${rest}"
+	done
+}
+
 # Check if list matches a value.
 # -q -- don't print a match.
 # -S -- do not split the list
