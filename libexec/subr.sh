@@ -487,11 +487,12 @@ _MKFILEDIR_SURE_USAGE="[-r] file ..."
 
 write_file_sure()
 {
-_WRITE_FILE_SURE_USAGE="[-r] path content ..."
-	local o="" root=""
+	_WRITE_FILE_SURE_USAGE="[-ar] path content ..."
+	local o="" root="" append=""
 	eval "${BEFORE_OPTS_EVAL}"
-	while getopts "r" o; do
+	while getopts "ar" o; do
 		case "${o}" in
+		a)	set_flag append ;;
 		r)	set_flag root ;;
 		?)	_subr_usage write_file_sure ;;
 		esac
@@ -507,7 +508,9 @@ _WRITE_FILE_SURE_USAGE="[-r] path content ..."
 		mkdir_sure_opts="-r"
 	fi
 	mkdir_sure ${mkdir_sure_opts} $(dirname "${path}")
-	echo "${@}" |${wrapper_func} tee "${path}" >/dev/null ||
+	local tee_opts=""
+	test -z "${append}" || appendto tee_opts "-a"
+	echo "${@}" |${wrapper_func} tee ${tee_opts} "${path}" >/dev/null ||
 	    "Cannot write file: ${path}"
 
 }
