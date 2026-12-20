@@ -1255,6 +1255,17 @@ _ENSURE_PROG_USAGE="[-e err_prefix] prog ..."
 	test -z "${missing}" || err "${err_prefix}: $(flat "${missing}")"
 }
 
+do_prog()
+{
+	_DO_PROG_USAGE="prog [arg ...]"
+	test "${#}" -gt 0 || _subr_usage do_prog
+	local prog="${1}"
+	shift
+	local args_str=" ${@}"
+	test -n "${@}" || args_str=""
+	"${prog}" ${@} || err "${prog}${args_str} failed"
+}
+
 # TODO: Maybe should transform it into more general check() interface?
 match_first()
 {
