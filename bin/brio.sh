@@ -362,7 +362,7 @@ build_modes_validate_opts()
 		    check_flag No_etcupdate) && usage
 		has_kern && test -n "${Kern_inst_name}" && usage
 	fi
-	# No_etcupdate is used only with Install
+	# etcupdate(8) is used only during install
 	check_flag No_etcupdate || ! check_flag Install || ensure_prog "${ETCUPDATE}"
 }
 build_modes_validate()
