@@ -37,15 +37,14 @@ __EOF__
 
 do_etcupdate()
 {
-	"${ETCUPDATE}" "${@}" || err "${ETCUPDATE} ${@} failed"
+	do_prog "${ETCUPDATE}" ${@}
 }
-
 do_make()
 {
 	local src="${1}"
 	local make_cmd="${2}"
 	local make_vars="${3}"
-	"${MAKE}" -C "${src}" -j "${Jobs}" ${make_cmd} ${make_vars}
+	do_prog "${MAKE}" -C "${src}" -j "${Jobs}" ${make_cmd} ${make_vars}
 }
 
 get_kern_conf_dir()
