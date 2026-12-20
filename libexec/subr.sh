@@ -96,7 +96,7 @@ errx()
 
 err()
 {
-	warn "$(_get_log_prefix)${@}"
+	warn "${@}"
 	exit 1
 }
 
