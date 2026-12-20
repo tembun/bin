@@ -14,6 +14,7 @@ SRC_DEFAULT="${SRC}"
 
 MAKE="make"
 ETCUPDATE="etcupdate"
+NEXTBOOT="nextboot"
 KLD_FILEMON="filemon"
 
 EXIT_NO_UPDATES=127
@@ -22,7 +23,7 @@ EXIT_WRONG_HIST_ENTRY=3
 
 COMMON_MODES_USAGE_PREFIX="[-C source_dir] [-j jobs]"
 WORLD_INSTALL_OPTS_USAGE_STR="[-DE]"
-KERN_INSTALL_OPTS_USAGE_STR="[-n kern_install_name]"
+KERN_INSTALL_OPTS_USAGE_STR="[-n kern_install_name] [-x]"
 KERN_NAME_USAGE_STR="kernel"
 define_usage -m "${MODE_WORLD}" "[-i ${WORLD_INSTALL_OPTS_USAGE_STR}]"
 define_usage -m "${MODE_KERN}" "[-i ${KERN_INSTALL_OPTS_USAGE_STR}] ${KERN_NAME_USAGE_STR}"
@@ -38,6 +39,11 @@ __EOF__
 do_etcupdate()
 {
 	do_prog "${ETCUPDATE}" ${@}
+}
+do_nextboot_kern()
+{
+	local kern="${1}"
+	do_prog "${NEXTBOOT}" -k "${kern}"
 }
 do_make()
 {
@@ -352,6 +358,7 @@ build_modes_handle_opts()
 	D)	set_flag No_delete_old ;;
 	E)	set_flag No_etcupdate ;;
 	n)	Kern_inst_name="${OPTARG}" ;;
+	x)	set_flag Kern_nextboot ;;
 	?)	usage ;;
 	esac
 }
@@ -360,10 +367,15 @@ build_modes_validate_opts()
 	if ! check_flag Install; then
 		has_world && (check_flag No_delete_old ||
 		    check_flag No_etcupdate) && usage
-		has_kern && test -n "${Kern_inst_name}" && usage
+		has_kern && (test -n "${Kern_inst_name}" ||
+	 	    check_flag Kern_nextboot) && usage
 	fi
+	local ensure_progs=""
 	# etcupdate(8) is used only during install
-	check_flag No_etcupdate || ! check_flag Install || ensure_prog "${ETCUPDATE}"
+	check_flag No_etcupdate || ! check_flag Install || appendto ensure_progs "${ETCUPDATE}"
+	# nextboot(8) is used only during install
+	! check_flag Kern_nextboot || ! check_flag Install || appendto ensure_progs "${NEXTBOOT}"
+	test -z "${ensure_progs}" || ensure_prog "${ensure_progs}"
 }
 build_modes_validate()
 {
@@ -377,6 +389,7 @@ build_modes_preinstall()
 build_modes_postinstall()
 {
 	! has_world || world_postinstall
+	! has_kern || kern_postinstall
 }
 build_modes_premake()
 {
@@ -467,17 +480,28 @@ handle_mode_world()
 KERN_MAKE_TARGET="kernel"
 KERN_MAKE_INSTALL_VAR="INSTKERNNAME"
 KERN_MAKE_KERN_CONF_VAR="KERNCONF"
-KERN_INST_KERN_NAME_PREFIX="kernel."
+KERN_INST_KERN_NAME_DEFAULT="kernel"
+KERN_INST_KERN_NAME_PREFIX="${KERN_INST_KERN_NAME_DEFAULT}."
 kern_ensure_kern_conf()
 {
 	local kern="${1}"
 	ensure_file "${Kern_conf_dir}/${kern}"
 }
+kern_get_full_inst_kern_name()
+{
+	local kern=""
+	if [ -z "${Kern_inst_name}" ]; then
+		kern="${KERN_INST_KERN_NAME_DEFAULT}"
+	else
+		kern="${KERN_INST_KERN_NAME_PREFIX}${Kern_inst_name}"
+	fi
+	echo "${kern}"
+}
 # Sets Make_{cmd,vars}
 kern_make_cmd_args()
 {
 	local kern="${1}"
-	local full_inst_kern_name="${KERN_INST_KERN_NAME_PREFIX}${Kern_inst_name}"
+	local full_inst_kern_name=$(kern_get_full_inst_kern_name)
 	local cmd="${KERN_MAKE_TARGET}"
 	local vars="${KERN_MAKE_KERN_CONF_VAR}=${kern}"
 	if check_flag Install; then
@@ -489,7 +513,14 @@ kern_make_cmd_args()
 	Make_cmd="${cmd}"
 	Make_vars="${vars}"
 }
-OPTS_KERNEL="${BUILD_MODE_OPT_INSTALL}n:"
+kern_postinstall()
+{
+	if check_flag Kern_nextboot; then
+		local kern=$(kern_get_full_inst_kern_name)
+		do_nextboot_kern "${kern}"
+	fi
+}
+OPTS_KERNEL="${BUILD_MODE_OPT_INSTALL}n:x"
 handle_opts_kernel()
 {
 	build_modes_handle_opts "${1}"
