@@ -1262,7 +1262,7 @@ do_prog()
 	local prog="${1}"
 	shift
 	local args_str=" ${@}"
-	test -n "${@}" || args_str=""
+	test -n "${*}" || args_str=""
 	"${prog}" ${@} || err "${prog}${args_str} failed"
 }
 
