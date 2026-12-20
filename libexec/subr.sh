@@ -128,9 +128,9 @@ _READ_INPUT_USAGE="[-p prompt] [-s] var"
 	test "${#}" -eq 1 || _subr_usage read_input
 	local var="${1}"
 	test -z "${prompt_str}" || prompt ${prompt_opts} "${prompt_str}"
-	! check_flag "${sensitive}" || stty -echo
+	! check_flag sensitive || stty -echo
 	read "${var}"
-	! check_flag "${sensitive}" || stty echo
+	! check_flag sensitive || stty echo
 }
 
 read_pass()
@@ -304,7 +304,7 @@ _HANDLE_MODE_ABBREV_USAGE="[-O] abbrev [arg ...]"
 	local func=$(_get_handle_mode_func "${mode}")
 	has_func "${func}" || _subr_err "handle_mode_abbrev(): ${func}() is not defined"
 	set_mode "${mode}"
-	check_flag "${no_opts}" || eval "${_HANDLE_OPTS_SAFE_EVAL}"
+	check_flag no_opts || eval "${_HANDLE_OPTS_SAFE_EVAL}"
 	"${func}" "${@}"
 }
 
@@ -475,7 +475,7 @@ _MKDIR_SURE_USAGE="[-r] dir ..."
 	eval "${AFTER_OPTS_EVAL}"
 	test "${#}" -ne 0 || _subr_usage mkdir_sure
 	local wrapper_func=""
-	check_flag "${root}" && wrapper_func="do_root"
+	check_flag root && wrapper_func="do_root"
 	${wrapper_func} mkdir -p ${@} || err "Cannot mkdir: ${@}"
 }
 
@@ -492,7 +492,7 @@ _MKFILEDIR_SURE_USAGE="[-r] file ..."
 	done
 	eval "${AFTER_OPTS_EVAL}"
 	test "${#}" -ne 0 || _subr_usage mkfiledir_sure
-	check_flag "${root}" && pushto mkdir_sure_opts "-r"
+	check_flag root && pushto mkdir_sure_opts "-r"
 	local dirs=$(echo "${@}" |xargs dirname)
 	mkdir_sure ${mkdir_sure_opts} "${dirs}"
 }
@@ -515,7 +515,7 @@ write_file_sure()
 	shift
 	local wrapper_func=""
 	local mkdir_sure_opts=""
-	if check_flag "${root}"; then
+	if check_flag root; then
 		wrapper_func="do_root"
 		mkdir_sure_opts="-r"
 	fi
@@ -578,11 +578,11 @@ match()
 	local val="${1}"
 	shift
 	local pattern="${val}"
-	check_flag "${regex}" || pattern="^${pattern}$"
+	check_flag regex || pattern="^${pattern}$"
 	local grep_opts=""
-	! check_flag "${quiet}" || appendto grep_opts "-q"
+	! check_flag quiet || appendto grep_opts "-q"
 	local wrap_func="echo"
-	check_flag "${no_split}" || wrap_func="split"
+	check_flag no_split || wrap_func="split"
 	"${wrap_func}" "${@}" |grep -E ${grep_opts} "${pattern}"
 }
 
@@ -702,7 +702,7 @@ filter()
 	shift
 	local filters="${@}"
 	local match_opts=""
-	! check_flag "${regex}" || appendto match_opts "-x"
+	! check_flag regex || appendto match_opts "-x"
 	for filter in ${@}; do
 		match -S ${match_opts} "${filter}" "${list}"
 	done
@@ -725,8 +725,8 @@ filter_var()
 	shift
 	local vals="${@}"
 	local filter_opts=""
-	! check_flag "${inverse}" || appendto filter_opts "-v"
-	! check_flag "${regex}" || appendto filter_opts "-x"
+	! check_flag inverse || appendto filter_opts "-v"
+	! check_flag regex || appendto filter_opts "-x"
 	set_var "${var}" "$(filter ${filter_opts} \
 	    "$(get_var "${var}")" "${vals}")"
 }
@@ -816,14 +816,32 @@ _CLEAR_FLAG_USAGE="var"
 	local var="${1}"
 	set_var "${var}" "${FLAG_CLEAR}"
 }
-# TODO: take var, not val, I use var in 100% cases
-# TODO: introduce check_flag_val() for checking by value (not var)
 check_flag()
 {
-_CHECK_FLAG_USAGE="flag"
+	_CHECK_FLAG_USAGE="$(cat <<__EOF__
+var
+-v val
+__EOF__
+)"
+	local o="" arg_is_val=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "v" o; do
+		case "${o}" in
+		v)	set_flag arg_is_val ;;
+		?)	_subr_usage check_flag ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
 	test "${#}" -eq 1 || _subr_usage check_flag
-	local flag="${1}"
-	test "${flag}" = "${FLAG_SET}"
+	local arg="${1}"
+	local val=""
+	# Can't use check_flag() here (will stuck forever).
+	if [ "${arg_is_val}" = "${FLAG_SET}" ]; then
+		val="${arg}"
+	else
+		val=$(get_var "${arg}")
+	fi
+	test "${val}" = "${FLAG_SET}"
 }
 
 # Print possible abbreviation completions from variants.
@@ -884,12 +902,12 @@ _handle_opts()
 	local opts_var_name=$(_get_mode_opts_var_name $(get_mode))
 	local opts_var_val=$(get_var "${opts_var_name}")
 	if [ -z "${opts_var_val}" ]; then
-		check_flag "${is_safe}" || _subr_err "${opts_var_name} is not defined"
+		check_flag is_safe || _subr_err "${opts_var_name} is not defined"
 		return 0
 	fi
 	local handle_opts_func=$(_get_mode_handle_opts_func $(get_mode))
 	if ! has_func "${handle_opts_func}"; then
-		check_flag "${is_safe}" || _subr_err "${handle_opts_func}() is not defined"
+		check_flag is_safe || _subr_err "${handle_opts_func}() is not defined"
 		return 0
 	fi
 	eval "${BEFORE_OPTS_EVAL}"
@@ -955,7 +973,7 @@ _SUB_USAGE="[-gn] where what with"
 	local where="${1}"
 	local what=$(esc "${2}" "/")
 	local with=$(esc "${3}" "/")
-	check_flag "${g_flag}" && flags="g"
+	check_flag g_flag && flags="g"
 	local print_func=""
 	if [ "${no_newline}" = "1" ]; then
 		print_func="printf"

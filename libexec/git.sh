@@ -171,7 +171,7 @@ git_pull()
 	local br="${2}"
 	"${GIT}" -C "${path}" pull "${remote}" "${br}"
 	local pull_res="${?}"
-	if check_flag "${need_error}"; then
+	if check_flag need_error; then
 		test "${pull_res}" -eq 0 ||
 			err "Cannot pull branch ${br} from remote: ${remote}"
 	fi
@@ -198,13 +198,13 @@ git_fetch_create_branch()
 	"${GIT}" -C "${path}" fetch "${remote}" "${br}"
 	local fetch_res="${?}"
 	if [ "${fetch_res}" -eq 0 ]; then
-		! check_flag "${need_error}" ||
+		! check_flag need_error ||
 		    err "Cannot fetch branch ${br} from remote ${remote}"
 		return "${fetch_res}"
 	fi
 	"${GIT}" checkout -b "${br}" "${GIT_FETCH_HEAD}"
 	local checkout_res="${?}"
-	if check_flag "${need_error}"; then
+	if check_flag need_error; then
 		test "${checkout_res}" -eq 0 || err "Cannot checkout branch ${br}"
 	fi
 	return "${checkout_res}"
