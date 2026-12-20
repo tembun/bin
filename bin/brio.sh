@@ -38,19 +38,29 @@ __EOF__
 
 do_etcupdate()
 {
-	do_prog "${ETCUPDATE}" ${@}
+	do_prog_root "${ETCUPDATE}" ${@}
 }
 do_nextboot_kern()
 {
 	local kern="${1}"
-	do_prog "${NEXTBOOT}" -k "${kern}"
+	do_prog_root "${NEXTBOOT}" -k "${kern}"
 }
 do_make()
 {
+	local o="" root=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "r" o; do
+		case "${o}" in
+		r)	set_flag root ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
 	local src="${1}"
 	local make_cmd="${2}"
 	local make_vars="${3}"
-	do_prog "${MAKE}" -C "${src}" -j "${Jobs}" ${make_cmd} ${make_vars}
+	local wrapper_func="do_prog_root"
+	check_flag root || wrapper_func="do_prog"
+	"${wrapper_func}" "${MAKE}" -C "${src}" -j "${Jobs}" ${make_cmd} ${make_vars}
 }
 
 get_kern_conf_dir()
@@ -406,8 +416,10 @@ build_modes_postmake()
 }
 build_modes_make()
 {
-	local make_args="${1}"
-	do_make "${Src}" "${make_args}"
+	local make_args="${@}"
+	local do_make_opts=""
+	! check_flag Install || appendto do_make_opts "-r"
+	do_make ${do_make_opts} "${Src}" "${make_args}"
 }
 build_modes_action()
 {
