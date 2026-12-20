@@ -19,6 +19,8 @@ TMP_DIRNAME="tmp"
 TMP_SYS="/${TMP_DIRNAME}"
 : ${TMPDIR:="${TMP_SYS}"}
 
+EXIT_SUCC=0
+
 # Get prefix for {log,warn,err}().
 _get_log_prefix()
 {
