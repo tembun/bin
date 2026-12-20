@@ -443,7 +443,7 @@ world_make_cmd_args()
 }
 world_postinstall()
 {
-	if [ "${No_etcupdate}" != "1" ]; then
+	if ! check_flag No_etcupdate; then
 		do_etcupdate -B
 	fi
 }
