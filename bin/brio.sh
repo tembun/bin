@@ -365,6 +365,11 @@ build_modes_validate_opts()
 	# No_etcupdate is used only with Install
 	check_flag No_etcupdate || ! check_flag Install || ensure_prog "${ETCUPDATE}"
 }
+build_modes_validate()
+{
+	ensure_prog "${MAKE}"
+	build_modes_validate_opts
+}
 build_modes_preinstall()
 {
 	! has_world || world_preinstall
@@ -454,7 +459,7 @@ handle_opts_world()
 }
 handle_mode_world()
 {
-	build_modes_validate_opts
+	build_modes_validate
 	test "${#}" -eq 0 || usage
 	build_modes_action
 }
@@ -491,7 +496,7 @@ handle_opts_kernel()
 }
 handle_mode_kernel()
 {
-	build_modes_validate_opts
+	build_modes_validate
 	test "${#}" -eq 1 || usage
 	local kern="${1}"
 	kern_ensure_kern_conf "${kern}"
@@ -505,7 +510,7 @@ handle_opts_universe()
 }
 handle_mode_universe()
 {
-	build_modes_validate_opts
+	build_modes_validate
 	test "${#}" -eq 1 || usage
 	local kern="${1}"
 	build_modes_action -k "${kern}"
