@@ -26,7 +26,7 @@ WORLD_INSTALL_OPTS_USAGE_STR="[-DE]"
 KERN_INSTALL_OPTS_USAGE_STR="[-n kern_install_name] [-x]"
 KERN_NAME_USAGE_STR="kernel"
 define_usage -m "${MODE_WORLD}" "[-i ${WORLD_INSTALL_OPTS_USAGE_STR}]"
-define_usage -m "${MODE_KERN}" "[-i ${KERN_INSTALL_OPTS_USAGE_STR}] ${KERN_NAME_USAGE_STR}"
+define_usage -m "${MODE_KERN}" "[-i ${KERN_INSTALL_OPTS_USAGE_STR} | -t] ${KERN_NAME_USAGE_STR}"
 define_usage -m "${MODE_UNIVERSE}" "[-i ${WORLD_INSTALL_OPTS_USAGE_STR} ${KERN_INSTALL_OPTS_USAGE_STR}] ${KERN_NAME_USAGE_STR}"
 define_usage -m "${MODE_SYNC}" "[-r remote] [branch]"
 define_usage -m "${MODE_LOG}" -- "$(cat <<__EOF__
@@ -368,17 +368,34 @@ build_modes_handle_opts()
 	D)	set_flag No_delete_old ;;
 	E)	set_flag No_etcupdate ;;
 	n)	Kern_inst_name="${OPTARG}" ;;
+	t)	set_flag Kern_test ;;
 	x)	set_flag Kern_nextboot ;;
 	?)	usage ;;
 	esac
 }
 build_modes_validate_opts()
 {
-	if ! check_flag Install; then
+	local o="" kern=""
+	eval "${BEFORE_OPTS_EVAL}"
+	while getopts "k:" o; do
+		case "${o}" in
+		k)	kern="${OPTARG}" ;;
+		esac
+	done
+	eval "${AFTER_OPTS_EVAL}"
+	if check_flag Install; then
+		# -i and -t are mutually exclusive
+		has_kern && check_flag Kern_test && usage
+	else
 		has_world && (check_flag No_delete_old ||
 		    check_flag No_etcupdate) && usage
 		has_kern && (test -n "${Kern_inst_name}" ||
 	 	    check_flag Kern_nextboot) && usage
+	fi
+	if check_flag Kern_test; then
+		set_flag Install
+		set_flag Kern_nextboot
+		Kern_inst_name="${kern}${KERN_INST_KERN_NAME_SUFFIX_TEST}"
 	fi
 	local ensure_progs=""
 	# etcupdate(8) is used only during install
@@ -390,7 +407,7 @@ build_modes_validate_opts()
 build_modes_validate()
 {
 	ensure_prog "${MAKE}"
-	build_modes_validate_opts
+	build_modes_validate_opts ${@}
 }
 build_modes_preinstall()
 {
@@ -494,6 +511,7 @@ KERN_MAKE_INSTALL_VAR="INSTKERNNAME"
 KERN_MAKE_KERN_CONF_VAR="KERNCONF"
 KERN_INST_KERN_NAME_DEFAULT="kernel"
 KERN_INST_KERN_NAME_PREFIX="${KERN_INST_KERN_NAME_DEFAULT}."
+KERN_INST_KERN_NAME_SUFFIX_TEST=".test"
 kern_ensure_kern_conf()
 {
 	local kern="${1}"
@@ -514,12 +532,13 @@ kern_make_cmd_args()
 {
 	local kern="${1}"
 	local full_inst_kern_name=$(kern_get_full_inst_kern_name)
-	local cmd="${KERN_MAKE_TARGET}"
+	local cmd=""
 	local vars="${KERN_MAKE_KERN_CONF_VAR}=${kern}"
+	if ! check_flag Install || check_flag Kern_test; then
+		appendto cmd "${MAKE_TARGET_BUILD_PREFIX}${KERN_MAKE_TARGET}"
+	fi
 	if check_flag Install; then
-		prefix cmd "${MAKE_TARGET_INSTALL_PREFIX}"
-	else
-		prefix cmd "${MAKE_TARGET_BUILD_PREFIX}"
+		appendto cmd "${MAKE_TARGET_INSTALL_PREFIX}${KERN_MAKE_TARGET}"
 	fi
 	test -z "${Kern_inst_name}" || appendto vars "${KERN_MAKE_INSTALL_VAR}=${full_inst_kern_name}"
 	Make_cmd="${cmd}"
@@ -532,16 +551,16 @@ kern_postinstall()
 		do_nextboot_kern "${kern}"
 	fi
 }
-OPTS_KERNEL="${BUILD_MODE_OPT_INSTALL}n:x"
+OPTS_KERNEL="${BUILD_MODE_OPT_INSTALL}n:tx"
 handle_opts_kernel()
 {
 	build_modes_handle_opts "${1}"
 }
 handle_mode_kernel()
 {
-	build_modes_validate
 	test "${#}" -eq 1 || usage
 	local kern="${1}"
+	build_modes_validate -k "${kern}"
 	kern_ensure_kern_conf "${kern}"
 	build_modes_action -k "${kern}"
 }
@@ -553,9 +572,9 @@ handle_opts_universe()
 }
 handle_mode_universe()
 {
-	build_modes_validate
 	test "${#}" -eq 1 || usage
 	local kern="${1}"
+	build_modes_validate -k "${kern}"
 	build_modes_action -k "${kern}"
 }
 
