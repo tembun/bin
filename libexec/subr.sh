@@ -726,6 +726,7 @@ filter_var()
 		?)	_subr_usage filter_var ;;
 		esac
 	done
+	eval "${AFTER_OPTS_EVAL}"
 	test "${#}" -ge 2 || _subr_usage filter_var
 	local var="${1}"
 	shift
